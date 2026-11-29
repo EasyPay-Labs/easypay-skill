@@ -135,7 +135,7 @@ Permission gating is enforced per endpoint — `verify_partner_credentials` retu
 
 ## Status
 
-**Skill v0.17.0** covers reusable RUB links and RUB payment and subscription lookups. Use MCP or the API to set a separate `first_period` for a subscription link for one buyer. For a reusable link with a separate first period, use the Mini App. [RUB subscription API guide](https://docs.myshipstack.com/s/635a43c1-37fa-463b-bc7e-7ede7884fce2/doc/t-bank-ssylka-oformleniya-rublyovoj-podpiski-KW3votWkJ7#h-first-period-example)
+**Skill v0.18.0** describes how to set a separate `first_period` in MCP for both single-buyer and reusable RUB subscription links. For a reusable link, use `create_partner_ruble_payment_offer` with an approved subscription product and `tbank_payment`. The same option is available in the Mini App. [Reusable RUB subscription example](https://docs.myshipstack.com/s/635a43c1-37fa-463b-bc7e-7ede7884fce2/doc/t-bank-ssylka-oformleniya-rublyovoj-podpiski-KW3votWkJ7#h-reusable-first-period)
 
 Transport: Streamable HTTP at `/mcp/` in stateless mode. The legacy SSE endpoint at `/sse` keeps working for existing installations but is no longer documented for new installs; switch to `/mcp/` at your convenience.
 
