@@ -8,7 +8,7 @@ Connect your AI agent to **EasyPay** in one command. Speak natural language:
 > «Выставь банковский инвойс на $1200 john@example.com»
 > «Организуй выплату подрядчику в РФ на 200 000 ₽ с наших долларов»
 
-The skill teaches your agent the EasyPay vocabulary (Stripe / Mercury / Crypto / T-Bank, USD / EUR / GBP / BRL / RUB / CRYPTO, product lifecycle, payout flow) and which of the 31 MCP tools to call for each job.
+The skill teaches your agent the EasyPay vocabulary (Stripe / Mercury / Crypto / T-Bank, USD / EUR / GBP / BRL / RUB / CRYPTO, product lifecycle, payout flow) and which MCP tools to call for each job.
 
 ---
 
@@ -32,7 +32,7 @@ After install, the **first prompt** to send to your agent is universal:
 Walk me through EasyPay onboarding so I can pick what fits my business and start accepting real payments.
 ```
 
-For example prompts, alternative skill paths, and troubleshooting — see the [EasyPay MCP Customer Guide](https://docs.thenextgen.store/s/228aae3c-2e06-4b22-9982-8508a08d9d04).
+For example prompts, alternative skill paths, and troubleshooting, see the [EasyPay MCP Customer Guide](https://docs.myshipstack.com/s/228aae3c-2e06-4b22-9982-8508a08d9d04).
 
 ### Claude Code
 
@@ -100,13 +100,13 @@ Cursor's MCP install is a JSON config pasted into Settings → **MCP** → **Add
 }
 ```
 
-The skill for Cursor goes into your project folder — see the [Customer Guide](https://docs.thenextgen.store/s/228aae3c-2e06-4b22-9982-8508a08d9d04) for the exact path.
+The skill for Cursor goes into your project folder. See the [Customer Guide](https://docs.myshipstack.com/s/228aae3c-2e06-4b22-9982-8508a08d9d04) for the exact path.
 
 ---
 
 ## After install — full guide
 
-Example prompts (Stripe products, crypto/bank invoices, payouts, balance), alternative skill paths (user-home vs project-local), per-CLI nuances, and troubleshooting all live in the [EasyPay MCP Customer Guide](https://docs.thenextgen.store/s/228aae3c-2e06-4b22-9982-8508a08d9d04) (RU + EN).
+Example prompts (Stripe products, crypto/bank invoices, payouts, balance), alternative skill paths (user-home vs project-local), per-CLI nuances, and troubleshooting all live in the [EasyPay MCP Customer Guide](https://docs.myshipstack.com/s/228aae3c-2e06-4b22-9982-8508a08d9d04) (RU + EN).
 
 For products and invoices that need EasyPay moderation, you'll get a notification in your DM via `@easypay_onboarding_bot` once the link or invoice is live.
 
@@ -128,22 +128,18 @@ Permission gating is enforced per endpoint — `verify_partner_credentials` retu
 
 ## What's inside
 
-- [`SKILL.md`](./SKILL.md) — the system prompt: 31 tools, EasyPay domain language, JTBD flows, anti-patterns.
+- [`SKILL.md`](./SKILL.md) describes the 36 MCP tools and shows which tool to use for common tasks.
 - [`LICENSE`](./LICENSE) — MIT.
 
 ---
 
 ## Status
 
-**Skill v0.9.0** (2026-07-24) — the skill is back in sync with the live server, in two ways.
-
-*Catalog:* **26 tools**, matching `tools/list` exactly. Five were missing and are now documented — `create_partner_stripe_promotion_code`, `create_partner_mercury_invoiceable_product`, `create_partner_ruble_payable_product`, `list_partner_mercury_transactions`, `rotate_partner_webhook_secret` — along with flows for promo codes and webhook-secret rotation.
-
-*Corrections:* payouts are **not** mini-app-only — a personal employee API key submits them through the agent (see "Identity controls"); `register_partner_notifications_webhook` registers your own HTTPS endpoints and never took a Telegram `chat_id`; and every tool answers with a successful HTTP response, so the agent must read `success` in the body rather than trust the status code. Backend openapi v0.7.0.
+**Skill v0.17.0** covers reusable RUB links and RUB payment and subscription lookups. Use MCP or the API to set a separate `first_period` for a subscription link for one buyer. For a reusable link with a separate first period, use the Mini App. [RUB subscription API guide](https://docs.myshipstack.com/s/635a43c1-37fa-463b-bc7e-7ede7884fce2/doc/t-bank-ssylka-oformleniya-rublyovoj-podpiski-KW3votWkJ7#h-first-period-example)
 
 Transport: Streamable HTTP at `/mcp/` in stateless mode. The legacy SSE endpoint at `/sse` keeps working for existing installations but is no longer documented for new installs; switch to `/mcp/` at your convenience.
 
-Install is agentic-primary (paste one prompt, the agent runs it) with a manual fallback per CLI. The skill is downloaded into your project (`.claude/skills/easypay/` for Claude Code, `.agents/skills/easypay/` for Codex & Gemini, project-local for Cursor — see Customer Guide). README is the install quickstart; the [Customer Guide](https://docs.thenextgen.store/s/228aae3c-2e06-4b22-9982-8508a08d9d04) is the source of truth for examples, alternative paths, and troubleshooting.
+Get the install commands above and use the [Customer Guide](https://docs.myshipstack.com/s/228aae3c-2e06-4b22-9982-8508a08d9d04) for examples, alternative paths, and troubleshooting.
 
 Not yet:
 - CI markdown linter
