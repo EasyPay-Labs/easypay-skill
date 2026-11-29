@@ -63,6 +63,33 @@ def live_catalog():
     raise ValueError("Tool catalog has more than ten pages")
 
 
+def check_first_period(tools):
+    single = tools["create_partner_ruble_subscription_checkout"]
+    reusable = tools["create_partner_ruble_payment_offer"]
+    first = single["properties"].get("first_period", {})
+    if "first_period" in single.get("required", []) or "first_period" in reusable["properties"]:
+        raise ValueError("The first_period availability described in SKILL.md needs an update")
+
+    variants = first.get("anyOf", [])
+    objects = [variant for variant in variants if variant.get("type") == "object"]
+    if len(variants) != 2 or len(objects) != 1 or {v.get("type") for v in variants} != {"object", "null"}:
+        raise ValueError("Expected first_period to be an optional object in the single-buyer schema")
+
+    period = objects[0]
+    # The MCP schema accepts positive kopecks. The checkout guide documents the backend's 1 RUB floor.
+    constraints = {
+        "amount_kopecks": {"type": "integer", "minimum": 1, "maximum": None},
+        "duration_days": {"type": "integer", "minimum": 5, "maximum": 30},
+    }
+    properties = period.get("properties", {})
+    if (period.get("additionalProperties") is not False or set(properties) != set(constraints)
+            or set(period.get("required", [])) != set(constraints)):
+        raise ValueError("The first_period fields or their required status changed")
+    for field, expected in constraints.items():
+        if any(properties[field].get(key) != value for key, value in expected.items()):
+            raise ValueError(f"The first_period constraints for {field} changed")
+
+
 def main():
     skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -85,12 +112,8 @@ def main():
     if kind != "text/html" or GUIDE_TITLE not in guide.decode("utf-8"):
         raise ValueError("Customer guide returned an unexpected page")
 
-    single = tools["create_partner_ruble_subscription_checkout"]["properties"]
-    reusable = tools["create_partner_ruble_payment_offer"]["properties"]
-    if "first_period" not in single or "first_period" in reusable:
-        raise ValueError("The first_period availability described in SKILL.md needs an update")
-
-    print(f"Checked {len(tools)} tools, the direct guide, and first_period availability")
+    check_first_period(tools)
+    print(f"Checked {len(tools)} tools, the direct guide, and the first_period contract")
 
 
 if __name__ == "__main__":
