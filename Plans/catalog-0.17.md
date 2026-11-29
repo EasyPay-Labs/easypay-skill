@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: reviewed
 ---
 
 # EasyPay Skill 0.17
