@@ -1,0 +1,20 @@
+name: Skill catalog
+
+on:
+  pull_request:
+    paths:
+      - 'SKILL.md'
+      - 'README.md'
+      - 'scripts/check_catalog.py'
+      - '.github/workflows/catalog.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/check_catalog.py

@@ -1,0 +1,18 @@
+---
+status: in-progress
+---
+
+# EasyPay Skill 0.17
+
+## Requirements
+
+- Link directly to the public MCP guide.
+- Document reusable RUB links and the four RUB payment and subscription read tools.
+- Explain first-period availability, cart totals, receipts and renewals for a link for one buyer. Route separate first-period pricing for reusable links to the Mini App while its MCP schema omits the field.
+- Publish the reviewed skill and sync the landing site's copy and discovery digest.
+
+## Verification Criteria
+
+- The skill lists each public tool once and matches the live `tools/list` catalog.
+- The public guide resolves directly. The one-buyer subscription schema exposes `first_period`, and the reusable-link flow reflects its own schema.
+- The landing site's public copy and discovery digest match the published skill.
