@@ -1,7 +1,7 @@
 ---
 name: easypay
 description: EasyPay payments — create products, payment links, invoices and request payouts via natural language. Use when the user mentions payment processing, Stripe, Mercury, crypto invoices, T-Bank, СБП, balance, payout, EasyPay, или просит «принять оплату», «создать платёжку», «выставить инвойс», «вывести деньги».
-version: 0.17.0
+version: 0.18.0
 ---
 
 # EasyPay payments skill
@@ -59,7 +59,7 @@ All tools live under the MCP server `easypay-payments-mcp`.
 
 ### RUB payments and subscriptions
 
-- **`create_partner_ruble_payment_offer`** — многоразовая ссылка для одного одобренного RUB-продукта. Режим и интервал берутся из продукта. Передайте `product_id`, `unit_amount` (целые копейки за покупку или обычный период, от 100), `client_token` (UUID) и при необходимости `environment` (`live` или `test`). Цена в каталоге сохраняется. Передайте покупателям `checkout_url`. Каждый покупатель вводит свои данные на чекауте и оформляет собственный заказ или подписку. Повтор того же запроса с тем же токеном возвращает прежний URL. Изменённые условия требуют нового токена. Нужно право `tbank_payment`. Для отдельной цены первого периода на многоразовой ссылке используйте Mini App.
+- **`create_partner_ruble_payment_offer`** — многоразовая ссылка для одного одобренного RUB-продукта. Режим и интервал берутся из продукта. Передайте `product_id`, `unit_amount` (целые копейки за покупку или обычный период, от 100), `client_token` (UUID) и при необходимости `environment` (`live` или `test`). У подписочного товара можно дополнительно передать `first_period` (см. ниже). Цена в каталоге сохраняется. Передайте покупателям `checkout_url`. Каждый покупатель вводит свои данные на чекауте и оформляет собственный заказ или подписку. Повтор того же запроса с тем же токеном возвращает прежний URL. Изменённые условия требуют нового токена. Нужно право `tbank_payment`.
 - **`list_partner_ruble_payments`** — сверка RUB-платежей и возвратов. Фильтры `created_gte`/`created_lte` по времени движения, `environment` и точный `external_order_id` необязательны. Суммы в рублях, возвраты отрицательные. При `has_more: true` передайте `next_cursor` как `starting_after` с теми же фильтрами. Нужно право `balance_view`.
 - **`get_partner_ruble_payment`** — состояние заказа, позиции и движения по нему. Передайте ровно одно поле: `order_id` из EasyPay или свой `external_order_id`. Ответ `payments` может содержать несколько заказов с одинаковым `external_order_id`. Суммы в рублях. Нужно право `balance_view`.
 - **`list_partner_ruble_subscriptions`** — текущие состояния RUB-подписок. Можно фильтровать по дате создания (`created_gte`/`created_lte`), `status`, `environment` и точному `external_order_id` исходного заказа. Если заказу соответствуют несколько подписок, выберите нужный `subscription_id`. При `has_more: true` передайте `next_cursor` как `starting_after` с теми же фильтрами. Для истории изменений используйте вебхуки. Нужно право `balance_view`.
@@ -198,7 +198,7 @@ If a partner asks "where do I see notifications?" — they arrive in their perso
 
 - **Ссылка для одного покупателя через MCP или API.** В `create_partner_ruble_subscription_checkout` передайте `first_period: {"amount_kopecks": 1000, "duration_days": 7}` при наличии `tbank_payment`. Это 10 ₽ за первые 7 дней за всю корзину. Сумма задаётся целым числом копеек и проходит обычные лимиты цен и суммы платежа, начиная с 1 ₽. Срок — от 5 до 30 дней включительно. Опустите `first_period` для обычной подписки.
 - **Продления и чек.** Обычная цена считается по `items` и выбранному интервалу. Корзина на 1 200 ₽ с месячным интервалом из примера дальше стоит 1 200 ₽ в месяц. Для первого чека сервер распределяет первую сумму по единицам товара пропорционально обычным ценам с округлением до копейки. Сумма строк равна первому платежу. Чеки продления используют обычные цены. В ответе на создание верхнеуровневые `amount_kopecks`, `amount_rub` и `items` описывают обычный тариф. Условия первого периода возвращаются в `first_period`. При изменении суммы или дней используйте новый `client_token`. [Контракт и пример корзины](https://docs.myshipstack.com/s/635a43c1-37fa-463b-bc7e-7ede7884fce2/doc/t-bank-ssylka-oformleniya-rublyovoj-podpiski-KW3votWkJ7#h-first-period-example)
-- **Многоразовая ссылка.** Для отдельной суммы и срока создайте подписочную ссылку в Mini App с `tbank_payment` и включите **Separate first period**. По умолчанию переключатель выключен. Каждый покупатель получает свой первый период, а продления идут по обычной цене ссылки. В MCP-инструменте `create_partner_ruble_payment_offer` сейчас доступны параметры обычного тарифа. Для отдельного первого периода направьте партнёра в Mini App.
+- **Многоразовая ссылка.** В `create_partner_ruble_payment_offer` с `tbank_payment` выберите один одобренный подписочный товар и передайте `unit_amount: 120000` и `first_period: {"amount_kopecks": 1000, "duration_days": 7}`. Для месячного товара это 10 ₽ за первые 7 дней каждого покупателя, затем 1 200 ₽ в месяц. `amount_kopecks` — от 100 до 1 000 000 000 целых копеек и в пределах лимита товара. `duration_days` — от 5 до 30 целых дней. В первом чеке одна позиция на 10 ₽, в чеках продления — на 1 200 ₽. При изменении суммы или дней используйте новый UUID `client_token`. Те же условия можно задать в Mini App переключателем **Separate first period**, который по умолчанию выключен. [Параметры и пример](https://docs.myshipstack.com/s/635a43c1-37fa-463b-bc7e-7ede7884fce2/doc/t-bank-ssylka-oformleniya-rublyovoj-podpiski-KW3votWkJ7#h-reusable-first-period)
 
 ### J1 (alt) — Customer prefers crypto
 1. `create_partner_crypto_invoice` с `amount_usd`, `customer_email` (+ опц. `cryptos: ['USDT','USDC']`).
@@ -268,7 +268,7 @@ If a partner asks "where do I see notifications?" — they arrive in their perso
 - ❌ **Don't** mix live and test products in one `create_partner_stripe_promotion_code` call — вернётся `mixed_environment`. И не обещайте, что промокод сработает на ссылке, где ввод промокодов не включён.
 - ❌ **Don't** suggest EUR through Mercury invoice — Mercury только USD.
 - ❌ **Don't** send T-Bank link зарубежному клиенту — это RUB-только канал для российских карт + СБП.
-- Для одного покупателя используйте `create_partner_ruble_subscription_checkout`. Для нескольких покупателей одного подписочного продукта используйте многоразовую ссылку `create_partner_ruble_payment_offer`. Многоразовую ссылку с отдельным первым периодом создавайте в Mini App.
+- Для одного покупателя используйте `create_partner_ruble_subscription_checkout`. Для нескольких покупателей одного подписочного продукта используйте `create_partner_ruble_payment_offer`. Оба инструмента принимают `first_period`.
 - ❌ **Don't** collect the customer's full name, email or phone for a ruble subscription — клиент вводит их сам на странице подписки, в запросе их нет.
 - ❌ **Don't** answer financial / tax / legal questions from your own knowledge. На вопросы про НДС, налоги, юрлица, договоры — escalate.
 - ❌ **Don't** fabricate balances or transaction history. Если тул вернул ошибку — скажите партнёру честно «не получилось получить, попробуйте ещё раз / escalate».
