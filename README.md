@@ -128,14 +128,14 @@ Permission gating is enforced per endpoint — `verify_partner_credentials` retu
 
 ## What's inside
 
-- [`SKILL.md`](./SKILL.md) describes the 36 MCP tools and shows which tool to use for common tasks.
+- [`SKILL.md`](./SKILL.md) describes the 38 MCP tools and shows which tool to use for common tasks.
 - [`LICENSE`](./LICENSE) — MIT.
 
 ---
 
 ## Status
 
-**Skill v0.18.0** describes how to set a separate `first_period` in MCP for both single-buyer and reusable RUB subscription links. For a reusable link, use `create_partner_ruble_payment_offer` with an approved subscription product and `tbank_payment`. The same option is available in the Mini App. [Reusable RUB subscription example](https://docs.myshipstack.com/s/635a43c1-37fa-463b-bc7e-7ede7884fce2/doc/t-bank-ssylka-oformleniya-rublyovoj-podpiski-KW3votWkJ7#h-reusable-first-period)
+**Skill v0.19.0** adds `create_partner_ruble_subscription_change` and `revoke_partner_ruble_subscription_change` to change the cart of an active RUB subscription (`now` with optional surcharge or `next_period`) while preserving the existing card or SBP mandate. Previously (`v0.18.0`): `first_period` on single-buyer and reusable RUB subscription links. [RUB subscription docs](https://docs.myshipstack.com/s/635a43c1-37fa-463b-bc7e-7ede7884fce2/doc/t-bank-ssylka-oformleniya-rublyovoj-podpiski-KW3votWkJ7#h-subscription-change)
 
 Transport: Streamable HTTP at `/mcp/` in stateless mode. The legacy SSE endpoint at `/sse` keeps working for existing installations but is no longer documented for new installs; switch to `/mcp/` at your convenience.
 
