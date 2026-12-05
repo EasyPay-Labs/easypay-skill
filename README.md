@@ -8,7 +8,7 @@ Connect your AI agent to **EasyPay** in one command. Speak natural language:
 > «Выставь банковский инвойс на $1200 john@example.com»
 > «Организуй выплату подрядчику в РФ на 200 000 ₽ с наших долларов»
 
-The skill teaches your agent the EasyPay vocabulary (Stripe / Mercury / Crypto / T-Bank, USD / EUR / GBP / BRL / RUB / CRYPTO, product lifecycle, payout flow) and which MCP tools to call for each job.
+The skill teaches your agent the EasyPay vocabulary (Stripe / PayPal / Mercury / Crypto / T-Bank, USD / EUR / GBP / BRL / RUB / CRYPTO, product lifecycle, payout flow) and which MCP tools to call for each job.
 
 ---
 
@@ -128,7 +128,7 @@ Permission gating is enforced per endpoint — `verify_partner_credentials` retu
 
 ## What's inside
 
-- [`SKILL.md`](./SKILL.md) describes the 38 MCP tools and shows which tool to use for common tasks.
+- [`SKILL.md`](./SKILL.md) describes the 42 MCP tools and shows which tool to use for common tasks.
 - [`LICENSE`](./LICENSE) — MIT.
 
 ---
