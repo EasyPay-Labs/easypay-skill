@@ -128,7 +128,7 @@ Permission gating is enforced per endpoint — `verify_partner_credentials` retu
 
 ## What's inside
 
-- [`SKILL.md`](./SKILL.md) describes the 42 MCP tools and shows which tool to use for common tasks.
+- [`SKILL.md`](./SKILL.md) describes the 45 MCP tools and shows which tool to use for common tasks.
 - [`LICENSE`](./LICENSE) — MIT.
 
 ---
