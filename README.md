@@ -6,9 +6,9 @@ Connect your AI agent to **EasyPay** in one command. Speak natural language:
 > «Создай для customer@example.ru ссылку на 25 000₽ через СБП»
 > «Сколько у меня сейчас денег в долларах и крипте?»
 > «Выставь банковский инвойс на $1200 john@example.com»
-> «Организуй выплату подрядчику в РФ на 200 000 ₽ с наших долларов»
+> «Покажи мой баланс и список сохранённых получателей»
 
-The skill teaches your agent the EasyPay vocabulary (Stripe / PayPal / Mercury / Crypto / T-Bank, USD / EUR / GBP / BRL / RUB / CRYPTO, product lifecycle, payout flow) and which MCP tools to call for each job.
+The skill teaches your agent the EasyPay vocabulary (Stripe / PayPal / Mercury / Crypto / T-Bank, USD / EUR / GBP / BRL / RUB / CRYPTO, product lifecycle, balances) and which MCP tools to call for each job.
 
 ---
 
@@ -106,7 +106,7 @@ The skill for Cursor goes into your project folder. See the [Customer Guide](htt
 
 ## After install — full guide
 
-Example prompts (Stripe products, crypto/bank invoices, payouts, balance), alternative skill paths (user-home vs project-local), per-CLI nuances, and troubleshooting all live in the [EasyPay MCP Customer Guide](https://docs.myshipstack.com/s/228aae3c-2e06-4b22-9982-8508a08d9d04) (RU + EN).
+Example prompts (Stripe products, crypto/bank invoices, balance), alternative skill paths (user-home vs project-local), per-CLI nuances, and troubleshooting all live in the [EasyPay MCP Customer Guide](https://docs.myshipstack.com/s/228aae3c-2e06-4b22-9982-8508a08d9d04) (RU + EN).
 
 For products and invoices that need EasyPay moderation, you'll get a notification in your DM via `@easypay_onboarding_bot` once the link or invoice is live.
 
@@ -114,13 +114,13 @@ For products and invoices that need EasyPay moderation, you'll get a notificatio
 
 Every call returns a successful HTTP response — the outcome is in the body (one exception: the read quota below). `{"success": true, ...}` means done; `{"success": false, "error_code": ..., "error_message": ...}` means it didn't happen. These codes are worth knowing:
 
-**`ACTOR_REQUIRED`** — money-moving operations (`create_partner_payout_request`) need an API key bound to a specific employee. A **personal** employee key submits payouts through the agent just fine; a **partner-wide** key doesn't. If you only have a partner-wide key, submit the payout from the EasyPay mini-app instead: [https://t.me/easypay_self_service_bot/dashboard](https://t.me/easypay_self_service_bot/dashboard). Read-only preview (`preview_partner_payout_options`) works with either key. `verify_partner_credentials` tells you which kind you're using (`auth_key_type`).
+Only the [EasyPay Mini App](https://t.me/easypay_self_service_bot/dashboard) can calculate and submit a payout request. Open the payout section to review the amount, fees and destination before confirming. Neither personal nor shared API keys allow an agent to submit a request.
 
 **`CROSS_TENANT_ATTEMPT`** — the `stripe_product_id` / `payment_link_id` / `recipient_id` your agent referenced exists but belongs to a different account (deliberately not a generic "not found"). Use `list_partner_invoiceable_products` / `list_partner_live_stripe_payment_links` to discover your own IDs.
 
 **`DATA_INTEGRITY_ERROR`** — a server-side issue on EasyPay, not your mistake; the care team gets paged automatically, just retry after a moment.
 
-**`RATE_LIMITED`** (HTTP 429) — read tools (`list_*`, `get_*`, balance, payout preview) share **60 calls per minute and 1,000 calls per UTC day per API key**, MCP and direct API together. The response says which window ran out (`details.window`), its limit and when it resets (`details.resets_at`, `retry_after_ms`, `Retry-After` header). Don't poll for payment status — register a notifications webhook (`register_partner_notifications_webhook`) and payments, refunds and disputes are pushed to you. Write tools are not limited.
+**`RATE_LIMITED`** (HTTP 429) — read tools (`list_*`, `get_*`, balance) share **60 calls per minute and 1,000 calls per UTC day per API key**, MCP and direct API together. The response says which window ran out (`details.window`), its limit and when it resets (`details.resets_at`, `retry_after_ms`, `Retry-After` header). Don't poll for payment status — register a notifications webhook (`register_partner_notifications_webhook`) and payments, refunds and disputes are pushed to you. Write tools are not limited.
 
 Permission gating is enforced per endpoint — `verify_partner_credentials` returns your `permissions` array, so you can ask the agent "what's enabled for me?" instead of discovering it by trial and error.
 
@@ -128,7 +128,7 @@ Permission gating is enforced per endpoint — `verify_partner_credentials` retu
 
 ## What's inside
 
-- [`SKILL.md`](./SKILL.md) describes the 45 MCP tools and shows which tool to use for common tasks.
+- [`SKILL.md`](./SKILL.md) describes the 43 MCP tools and shows which tool to use for common tasks.
 - [`LICENSE`](./LICENSE) — MIT.
 
 ---
