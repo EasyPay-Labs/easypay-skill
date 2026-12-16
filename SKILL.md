@@ -1,7 +1,7 @@
 ---
 name: easypay
-description: EasyPay payments — create products, payment links, invoices and request payouts via natural language. Use when the user mentions payment processing, Stripe, PayPal, Mercury, crypto checkout or invoices, T-Bank, СБП, balance, payout, EasyPay, или просит «принять оплату», «создать платёжку», «выставить инвойс», «вывести деньги».
-version: 0.23.0
+description: EasyPay payments — create products, payment links and invoices via natural language. Use when the user mentions payment processing, Stripe, PayPal, Mercury, crypto checkout or invoices, T-Bank, СБП, balance, payout, EasyPay, или просит «принять оплату», «создать платёжку», «выставить инвойс», «вывести деньги».
+version: 0.24.0
 ---
 
 # EasyPay payments skill
@@ -23,16 +23,16 @@ If a tool returns `Invalid API key`, instruct the partner to re-check their MCP 
 - `{success: true, ...}` — сделано.
 - `{success: false, error_code, error_message}` — не сделано. Никогда не отчитывайтесь партнёру об успехе, не проверив `success`; не выдумывайте id, ссылки и суммы, которых в ответе нет.
 
-Коды, которые стоит узнавать в лицо: `ACTOR_REQUIRED` (нужен ключ, привязанный к сотруднику — см. J2/J16), `CROSS_TENANT_ATTEMPT` (id существует, но принадлежит другому партнёру), `DATA_INTEGRITY_ERROR` (проблема на стороне EasyPay, не ошибка партнёра — предложите повторить через минуту, при повторении — в команду заботы), `PRODUCT_NOT_APPROVED` (продукт ещё на модерации), а на выплатах партнёра с кредитной линией — `CREDIT_LIMIT_EXCEEDED`, `CREDIT_LINE_UNAVAILABLE`, `CREDIT_LINE_UNSUPPORTED` (что делать с каждым — J2/J16).
+Коды ошибок: `CROSS_TENANT_ATTEMPT` (id существует, но принадлежит другому партнёру), `DATA_INTEGRITY_ERROR` (проблема на стороне EasyPay, не ошибка партнёра — предложите повторить через минуту, при повторении — в команду заботы), `PRODUCT_NOT_APPROVED` (продукт ещё на модерации).
 
-**Лимит чтений.** Инструменты чтения (`list_*`, `get_*`, баланс, `preview_partner_payout_options`) делят на один API-ключ **60 вызовов в минуту и 1 000 в сутки UTC**; MCP и прямой API считаются вместе. Сверх лимита вызов падает с HTTP 429 и телом `RATE_LIMITED`: `details.window` (`minute` | `day`), `details.limit`, `details.resets_at`, `retry_after_ms`. Не повторяйте раньше `resets_at` и не опрашивайте статус оплаты в цикле — подпишите партнёра на вебхук (`register_partner_notifications_webhook`): оплаты, возвраты и споры придут сами. Чтобы найти конкретный заказ, один раз вызовите `list_partner_stripe_transactions` с `client_reference_id` или периодом. Инструменты записи (ссылки, продукты, счета, выплаты) и `verify_partner_credentials` лимитом не ограничены. Если реальной задаче нужно больше — запрос в команду заботы (`send_request_to_easypay_care_team`).
+**Лимит чтений.** Инструменты чтения (`list_*`, `get_*`, баланс) делят на один API-ключ **60 вызовов в минуту и 1 000 в сутки UTC**; MCP и прямой API считаются вместе. Сверх лимита вызов падает с HTTP 429 и телом `RATE_LIMITED`: `details.window` (`minute` | `day`), `details.limit`, `details.resets_at`, `retry_after_ms`. Не повторяйте раньше `resets_at` и не опрашивайте статус оплаты в цикле — подпишите партнёра на вебхук (`register_partner_notifications_webhook`): оплаты, возвраты и споры придут сами. Чтобы найти конкретный заказ, один раз вызовите `list_partner_stripe_transactions` с `client_reference_id` или периодом. Инструменты записи (ссылки, продукты, счета) и `verify_partner_credentials` лимитом не ограничены. Если реальной задаче нужно больше — запрос в команду заботы (`send_request_to_easypay_care_team`).
 
 ## Available tools
 
 All tools live under the MCP server `easypay-payments-mcp`.
 
 ### Profile & onboarding
-- **`verify_partner_credentials`** — confirm the key works, return partner name, type, available payment methods + active capabilities (Stripe / Mercury / Crypto / T-Bank). Run this first in a new session if you are unsure which partner you are talking to or which features are enabled. Два поля стоит читать всегда: `permissions` — карта включённых возможностей (`product_create`, `payout_request`, `shkeeper_invoice`, `mercury_invoice`), по ней отвечайте на «что мне доступно» без перебора тулов; `auth_key_type` — каким ключом вы аутентифицированы: `partner` (общий ключ партнёра), `personal_employee` (личный ключ сотрудника — **им проходят выплаты**, см. J2/J16) или `null` (сессия мини-аппа).
+- **`verify_partner_credentials`** — confirm the key works, return partner name, type, available payment methods + active capabilities (Stripe / Mercury / Crypto / T-Bank). Run this first in a new session if you are unsure which partner you are talking to or which features are enabled. Два поля стоит читать всегда: `permissions` — карта включённых возможностей (`product_create`, `shkeeper_invoice`, `mercury_invoice`), по ней отвечайте на «что мне доступно» без перебора тулов; `auth_key_type` — каким ключом вы аутентифицированы: `partner` (общий ключ партнёра), `personal_employee` (личный ключ сотрудника) или `null` (сессия мини-аппа).
 - **`get_partner_onboarding_checklist`** — list of remaining onboarding steps (Stripe connect, Mercury account, crypto wallet, etc.).
 - **`request_additional_payment_methods`** — partner asks to enable a payment method that is not currently active (e.g. T-Bank for an existing US-only partner). Creates a request to the care team.
 
@@ -75,12 +75,10 @@ All tools live under the MCP server `easypay-payments-mcp`.
 - **`list_partner_ruble_subscriptions`** — текущие состояния RUB-подписок. Можно фильтровать по дате создания (`created_gte`/`created_lte`), `status`, `environment` и точному `external_order_id` исходного заказа. Если заказу соответствуют несколько подписок, выберите нужный `subscription_id`. При `has_more: true` передайте `next_cursor` как `starting_after` с теми же фильтрами. Для истории изменений используйте вебхуки. Нужно право `balance_view`.
 - **`get_partner_ruble_subscription`** — актуальная подписка по UUID `subscription_id` из списка или `Subscription.SubscriptionId` из вебхука. `paid_through` — исключающая граница оплаченного доступа, она может быть в будущем даже после отмены. `amount` — в рублях. Нужно право `balance_view`.
 
-### Money out: balances & payouts
+### Balances and saved recipients
 - **`get_partner_balance`** — show current balance per account: USD (Mercury / Chase), RUB (T-Bank), Crypto. The single source of truth for «сколько у меня сейчас». Only if the partner has an open credit line, the response also carries a `credit_line` block (otherwise the field is absent): `debt`, `limit_today`, `free` (limit − debt, can be negative), `spendable_usd` (USD that can be paid out right now without taking the debt over today's limit, already net of `unpaid_requests_usd` — payout requests not paid yet), `next_limit` (`{effective_from, amount}` or `null`), `calculated_through` (date). Amounts are USD strings. `balances.usd` is not replaced — for «сколько могу вывести» quote `spendable_usd`.
 - **`list_partner_mercury_transactions`** — движения по USD-счёту партнёра в Mercury: карточные расходы, входящие wire-переводы, внутренние трансферы, банковские комиссии. Это детализация под балансом, а не Stripe-эквайринг — каналы разные, по id между собой не матчатся. Поля строки: `id`, `amount`/`net_amount` в **мажорных единицах** (USD), знаковые (+ приход / − расход), `fee` всегда `null` (у Mercury нет per-transaction PSP-комиссии), `status` (`completed`/`pending`/`failed`/`deleted`), `transaction_date`, `description`, `type` (тип контракта, например `mercury_card_expense`, `mercury_wire_in`), `counterparty` (название мерчанта), `kind`. Единственный параметр — `limit` (1..100, дефолт 20, новые сверху); **фильтра по датам нет** — берите с запасом и режьте период сами. Mercury только USD и **без тестового режима**: все транзакции боевые. Движения по общим/операционным счетам не возвращаются (их нельзя отнести к одному партнёру). Только что загруженные транзакции появляются с задержкой в несколько минут.
-- **`preview_partner_payout_options`** — given a desired amount and target currency, show available routes with fees and ETA. Маршруты, комиссии и сроки считает бэкенд под конкретную сумму и валюту — не перечисляйте варианты по памяти и не обещайте партнёру конкретный канал, пока не увидели ответ тула. У партнёра с кредитной линией USD-баланс в расчёте уже равен `credit_line.spendable_usd`, и в ответе есть тот же блок `credit_line`.
-- **`list_partner_saved_payout_recipients`** — list saved payout recipients (contractors, employees) so the partner can pick by name instead of re-entering bank details.
-- **`create_partner_payout_request`** — submit a payout request. **This does not move money instantly** — it creates a request the EasyPay ops team will execute manually within the published SLA.
+- **`list_partner_saved_payout_recipients`** — read the list of saved recipients. This does not initiate a payout.
 
 ### Notifications & care-team requests
 - **`register_partner_notifications_webhook`** — register the partner's **own HTTPS endpoint(s)** as the destination for Stripe payment/subscription events: `live_url` (HTTPS обязателен) и/или `test_url` (можно http — для локальной разработки), хотя бы один из двух. Telegram этот тул **не** настраивает: уведомления в Telegram работают и без него (см. раздел ниже), а параметра `chat_id` у тула нет. Работает как get-or-create: ответ **всегда** несёт текущий `signing_secret` (`whsec_...`) по каждой зарегистрированной среде, а `secret_status` говорит, выпущен он сейчас (`issued`) или уже был и переоткрыт (`returned`). Секретом партнёр проверяет HMAC-SHA256 подпись в заголовке `EasyPay-Signature`. Потерял секрет — просто вызовите register ещё раз.
@@ -105,10 +103,10 @@ If a partner asks "where do I see notifications?" — they arrive in their perso
 
 ### Currencies & balances
 - **USD** — Mercury / Chase (US business account)
-- **EUR** — приём через Stripe; выплаты в EUR доступны не по всем направлениям — сверяйтесь с `preview_partner_payout_options`
+- **EUR** — приём через Stripe. Доступные направления выплаты показаны в мини-приложении.
 - **GBP** — приём через Stripe (карта и Stripe Link)
 - **BRL** — приём через Stripe для бразильских покупателей. На чекауте доступны карта, Stripe Link и **Pix** — основной способ оплаты в Бразилии. Работает и для разовых платежей, и для подписок. Учтите бразильский налог IOF 3.5%: по умолчанию его платит покупатель сверх цены
-- **RUB** — T-Bank эквайринг; выплаты в РФ (в том числе самозанятым) идут через партнёрские каналы EasyPay — маршрут и комиссию покажет `preview_partner_payout_options`
+- **RUB** — эквайринг Т-Банка. Маршрут и комиссию выплаты показывает мини-приложение.
 - **CRYPTO** — USDT / USDC (приём через Shkeeper; конверсию в фиат делает EasyPay на своей стороне)
 
 Балансы в `get_partner_balance` всегда показывайте партнёру **по всем валютам**, не только по той, о которой спросили — партнёр часто принимает решение на основе всей картины.
@@ -235,18 +233,11 @@ For a crypto link tied to an order, use crypto checkout. Example: «Создай
 1. `get_partner_balance` → показать **все валюты** разом.
 2. Если партнёр спрашивает «на сколько хватит» — это J17, runway analysis. У вас нет тула для прогноза, объясните что показываете snapshot и предложите escalate если нужен расчёт.
 
-### J2 / J16 — Pay a contractor (RUB / USD / EUR)
-1. `list_partner_saved_payout_recipients` → если получатель уже есть, использовать его id.
-2. `preview_partner_payout_options` с суммой и валютой → партнёр видит маршруты, комиссии, ETA.
-3. Партнёр подтверждает маршрут → `create_partner_payout_request` (обязательно после preview — партнёр должен увидеть маршруты и при необходимости выбрать другой источник средств). Получатель задаётся либо `recipient_contractor` (точное совпадение с сохранённым получателем), либо `recipient_free_form` — одно из двух обязательно.
-   **Крипто-выплата обязана сказать, КУДА:** сеть и полный адрес кошелька — в `destination_free_form`, ровно как их дал партнёр («USDT TRC-20 T…»). Адрес не сокращайте и не додумывайте. Без этого поля крипто-заявка вернёт `DESTINATION_REQUIRED` — спросите у партнёра сеть и адрес.
-   **Кошелёк ⇒ валюта `CRYPTO`, а не `USD`.** Если партнёр хочет «вывести доллары на USDT-кошелёк», это `target_currency: "CRYPTO"`: доллары сконвертируются сами. Заявка в `USD` уходит банковским переводом и считается без сетевых комиссий.
-4. Получили `ACTOR_REQUIRED` — это **не** «выплаты через агента запрещены». Деньги двигает только ключ, привязанный к сотруднику: у партнёра либо есть личный ключ (`verify_partner_credentials` → `auth_key_type: "personal_employee"`) — тогда пусть пропишет его в MCP-конфиг, либо он оформляет выплату в мини-аппе (https://t.me/easypay_self_service_bot/dashboard).
-5. **Скажите явно**: запрос ушёл в очередь EasyPay ops, выплата произойдёт в рамках SLA (не моментально).
-6. **Кредитная линия** (только если в ответе preview есть блок `credit_line`). Сумму «сколько можно вывести» берите из ответа, а не считайте сами. Если выбранному варианту нужен долив с карты (`topup_amount_usd` > 0), покажите сумму долива партнёру и передайте её в `create_partner_payout_request` как `accepted_topup_usd` — выбор `secondary_source` согласием на долив не считается, а долив больше подтверждённого вернёт отказ. Отказы из-за линии (заявка не создаётся):
-   - `CREDIT_LIMIT_EXCEEDED` — выплата выводит долг за сегодняшний лимит. В `details` — `max_payable` (в валюте выплаты), `target_currency`, `spendable_usd`. Предложите сумму `max_payable` или меньше, либо заново сделайте preview и передайте показанный долив. Это штатный отказ, не сбой.
-   - `CREDIT_LINE_UNAVAILABLE` — линию сейчас не удалось проверить. Партнёр ни в чём не виноват: повторите через несколько минут. Другая сумма или другой источник не помогут: этот отказ не зависит от суммы.
-   - `CREDIT_LINE_UNSUPPORTED` — выплаты с этой линии пока недоступны; команда заботы уже уведомлена. Если выплата срочная — `send_request_to_easypay_care_team`.
+### J2 / J16 — Выплата себе или подрядчику
+
+Рассчитать выплату и подать заявку можно только в [мини-приложении EasyPay](https://t.me/easypay_self_service_bot/dashboard) в разделе «Выплата». В нём вы проверите сумму, комиссию и реквизиты перед подтверждением. Ни личный, ни общий API-ключ не дают агенту права отправить заявку.
+
+Если партнёр просит вывести деньги, дайте ссылку на мини-приложение. Не запрашивайте реквизиты, не рассчитывайте маршрут и не отправляйте заявку через API, чат или поддержку.
 
 ### J8.6 — «Где я вижу уведомления о платежах?»
 Разведите два разных канала — партнёры их постоянно путают.
@@ -278,9 +269,8 @@ For a crypto link tied to an order, use crypto checkout. Example: «Создай
 
 - ❌ **Never** ask the partner to paste their API key into the chat. Auth is via MCP header. Если key invalid — пусть фикcит config.
 - ❌ **Never** invent tools. Если партнёр просит «удалить мой продукт», «отменить charge», «вернуть деньги», «изменить цену продукта» — таких тулов нет, идите в `send_request_to_easypay_care_team`.
-- ❌ **Don't** tell the partner that payouts are impossible through the agent. Выплата требует ключа, привязанного к **сотруднику**: с личным ключом (`auth_key_type: "personal_employee"`) `create_partner_payout_request` проходит через MCP нормально. `ACTOR_REQUIRED` возвращается только на общем ключе партнёра — и тогда варианта два: личный ключ либо мини-апп (https://t.me/easypay_self_service_bot/dashboard). `preview_partner_payout_options` (read-only) работает с любым ключом.
+- ❌ **Don't** calculate or submit payouts. Direct the partner to the EasyPay Mini App.
 - ❌ **Don't** assume `PRODUCT_NOT_FOUND` if you get `CROSS_TENANT_ATTEMPT` — это **другой** error_code, signal that ID exists but belongs to a different partner. Ask the partner to verify ID via `list_partner_invoiceable_products` / `list_partner_live_stripe_payment_links`. Do NOT speculate about other partners.
-- ❌ **Don't** promise instant payouts. `create_partner_payout_request` — это очередь, не моментальный transfer.
 - ❌ **Don't** promise instant payment link after `create_partner_stripe_product`. Сначала модерация, потом link. То же для `create_partner_mercury_invoiceable_product` и `create_partner_ruble_payable_product` — они только регистрируют продукт в каталоге; инвойс/платёжная ссылка появляются после approve, отдельным вызовом.
 - ❌ **Don't** ask the partner for a Telegram `chat_id` and don't promise to «подключить группу». `register_partner_notifications_webhook` принимает только URL-ы (`live_url` / `test_url`) — параметра `chat_id` у него нет; группу заводит команда заботы, а базовые уведомления и так идут партнёру в личку.
 - ❌ **Don't** rotate the webhook secret just to recover it. Потерянный секрет возвращает сам `register_partner_notifications_webhook` (get-or-create, `secret_status: returned`). Лишняя ротация меняет секрет и запускает grace-окно — это ломает интеграцию партнёра, а не чинит её.
